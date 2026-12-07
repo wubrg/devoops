@@ -1,0 +1,10 @@
+# Homelab host profile (--homelab). Server tooling on top of config/apt/packages.txt.
+
+openssh-server
+vim
+htop
+btop
+tmux
+ncdu
+smartmontools
+zfsutils-linux          # media mirror once the HDDs arrive

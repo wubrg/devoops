@@ -1,0 +1,6 @@
+# Packages to `apt-mark hold` (--homelab).
+# The 580 metapackage is the last branch supporting Pascal (GTX 1070).
+# Kernel-matched modules (linux-modules-nvidia-580-*) stay unheld so they
+# follow kernel updates.
+
+nvidia-driver-580

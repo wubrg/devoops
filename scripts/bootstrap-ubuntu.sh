@@ -5,6 +5,10 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 PACKAGES_FILE="$ROOT/config/apt/packages.txt"
 APPS_FILE="$ROOT/config/ubuntu/apps.optional.txt"
+HOMELAB_PACKAGES_FILE="$ROOT/config/ubuntu/homelab/packages.txt"
+HOMELAB_HOLDS_FILE="$ROOT/config/ubuntu/homelab/holds.txt"
+SSHD_HARDENING_SOURCE="$ROOT/dotfiles/ssh/sshd-hardening.conf"
+SSHD_HARDENING_TARGET="/etc/ssh/sshd_config.d/10-devoops-hardening.conf"
 DEVOOPS_DIR="$HOME/.config/devoops"
 
 apply=false
@@ -13,6 +17,9 @@ list_only=false
 link_dotfiles=false
 dotfiles_only=false
 setup_shell=false
+homelab=false
+harden_ssh=false
+new_hostname=""
 
 usage() {
   cat <<'EOF'
@@ -27,6 +34,14 @@ Options:
   --setup-shell                  Install oh-my-zsh, create ~/.zshrc and the Kitty
                                  entrypoint if absent, and make zsh the login shell.
   --dotfiles-only                Skip package actions.
+
+Homelab host profile:
+  --homelab                      Install server tooling and apt-mark hold pinned
+                                 packages (config/ubuntu/homelab/).
+  --hostname NAME                Set the static hostname and the 127.0.1.1 entry.
+  --harden-ssh                   Install the sshd drop-in (no passwords, no root).
+                                 Refuses unless ~/.ssh/authorized_keys has a key.
+                                 Only use after key login is confirmed working.
   -h, --help                     Show this help.
 
 The default is a dry run. The script never uninstalls packages, manages secrets,
@@ -98,6 +113,14 @@ while [[ $# -gt 0 ]]; do
     --link-dotfiles) link_dotfiles=true ;;
     --setup-shell) setup_shell=true ;;
     --dotfiles-only) dotfiles_only=true ;;
+    --homelab) homelab=true ;;
+    --harden-ssh) harden_ssh=true ;;
+    --hostname)
+      new_hostname="${2:-}"
+      if [[ ! "$new_hostname" =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]]; then
+        echo "Invalid hostname: '$new_hostname'" >&2; exit 2
+      fi
+      shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "Unknown argument: $1" >&2; usage >&2; exit 2 ;;
   esac
@@ -107,6 +130,8 @@ done
 if "$list_only"; then
   print_items 'apt packages:' "$PACKAGES_FILE"
   print_items 'Optional apps:' "$APPS_FILE"
+  print_items 'Homelab packages:' "$HOMELAB_PACKAGES_FILE"
+  print_items 'Homelab holds:' "$HOMELAB_HOLDS_FILE"
   exit 0
 fi
 
@@ -125,9 +150,30 @@ if ! "$dotfiles_only"; then
     fi
   done < <(read_items "$PACKAGES_FILE")
 
+  if "$homelab"; then
+    while IFS= read -r pkg; do
+      if is_installed "$pkg"; then
+        echo "package already installed: $pkg"
+      else
+        missing+=("$pkg")
+      fi
+    done < <(read_items "$HOMELAB_PACKAGES_FILE")
+  fi
+
   if (( ${#missing[@]} )); then
     run_or_print sudo apt-get update
     run_or_print sudo apt-get install -y "${missing[@]}"
+  fi
+
+  if "$homelab"; then
+    held=$(apt-mark showhold)
+    while IFS= read -r pkg; do
+      if grep -qx "$pkg" <<<"$held"; then
+        echo "package already held: $pkg"
+      else
+        run_or_print sudo apt-mark hold "$pkg"
+      fi
+    done < <(read_items "$HOMELAB_HOLDS_FILE")
   fi
 
   # Docker Engine: let the current user talk to the daemon without sudo.
@@ -137,7 +183,7 @@ if ! "$dotfiles_only"; then
   fi
 
   # rustup ships without a default toolchain.
-  if ! "$apply" || ! rustup default >/dev/null 2>&1; then
+  if ! rustup default >/dev/null 2>&1; then
     run_or_print rustup default stable
   fi
 
@@ -187,6 +233,7 @@ if "$setup_shell"; then
     run_or_print git clone --depth 1 https://github.com/ohmyzsh/ohmyzsh.git "$HOME/.oh-my-zsh"
   fi
 
+  # shellcheck disable=SC2016  # $HOME must stay literal in ~/.zshrc
   write_if_absent "$HOME/.zshrc" 'source "$HOME/.config/devoops/shell/zshrc"'
   write_if_absent "$HOME/.config/kitty/kitty.conf" 'include ~/.config/devoops/kitty/kitty.conf'
 
@@ -196,5 +243,29 @@ if "$setup_shell"; then
     echo "login shell already zsh: $zsh_path"
   else
     run_or_print chsh -s "$zsh_path"
+  fi
+fi
+
+if [[ -n "$new_hostname" ]]; then
+  if [[ "$(hostnamectl --static)" == "$new_hostname" ]]; then
+    echo "hostname already set: $new_hostname"
+  else
+    run_or_print sudo hostnamectl set-hostname "$new_hostname"
+    run_or_print sudo sed -i "s/^127\.0\.1\.1[[:space:]].*/127.0.1.1\t$new_hostname/" /etc/hosts
+  fi
+fi
+
+if "$harden_ssh"; then
+  if ! grep -qE '^(ssh-|ecdsa-|sk-)' "$HOME/.ssh/authorized_keys" 2>/dev/null; then
+    echo "Refusing --harden-ssh: no key in $HOME/.ssh/authorized_keys (would lock out password login)." >&2
+    exit 2
+  fi
+  if cmp -s "$SSHD_HARDENING_SOURCE" "$SSHD_HARDENING_TARGET"; then
+    echo "sshd hardening already installed: $SSHD_HARDENING_TARGET"
+  else
+    run_or_print sudo install -m 0644 "$SSHD_HARDENING_SOURCE" "$SSHD_HARDENING_TARGET"
+    run_or_print sudo sshd -t
+    run_or_print sudo systemctl reload ssh
+    echo 'note: confirm a NEW key-based session works before closing the current one.'
   fi
 fi

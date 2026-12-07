@@ -33,6 +33,23 @@ scripts/bootstrap-ubuntu.sh --apply --link-dotfiles --setup-shell --dotfiles-onl
 
 Log out and back in afterwards so the login shell and `docker` group change take effect.
 
+## Homelab host profile
+
+The opt-in flags below turn an Ubuntu install into the `waltr` homelab host. The cluster platform (k3s, GitOps, workloads) and its docs live in a separate homelab repo. This repo only covers the host baseline.
+
+- `--homelab` installs `config/ubuntu/homelab/packages.txt` (openssh-server, vim, htop, btop, tmux, ncdu, smartmontools, zfsutils-linux) and runs `apt-mark hold` on everything in `config/ubuntu/homelab/holds.txt`. Only the `nvidia-driver-580` metapackage is held, which keeps the Pascal-compatible branch. Kernel-matched Nvidia modules are left unheld so they follow kernel updates.
+- `--hostname NAME` sets the static hostname and rewrites the `127.0.1.1` line in `/etc/hosts`.
+- `--harden-ssh` installs `dotfiles/ssh/sshd-hardening.conf` as `/etc/ssh/sshd_config.d/10-devoops-hardening.conf` (no password auth, no root login), validates it with `sshd -t`, and reloads sshd. It refuses to run unless `~/.ssh/authorized_keys` contains a key. Only run it after key login from another machine has been confirmed, and keep the current session open until a new one connects.
+
+```bash
+scripts/bootstrap-ubuntu.sh --homelab --hostname waltr --dry-run
+scripts/bootstrap-ubuntu.sh --apply --homelab --hostname waltr
+# after confirming key login from the Mac:
+scripts/bootstrap-ubuntu.sh --apply --dotfiles-only --harden-ssh
+```
+
+Authorized keys stay manual: paste the public key into `~/.ssh/authorized_keys` yourself.
+
 ## Not managed
 
 Git identity (`git config --global user.name/user.email`), SSH keys, `gh auth`, and any credentials stay manual by design.

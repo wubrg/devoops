@@ -35,6 +35,7 @@ On Ubuntu, use the equivalent script:
 ```bash
 scripts/bootstrap-ubuntu.sh --list
 scripts/bootstrap-ubuntu.sh --include-apps --link-dotfiles --setup-shell --dry-run
+scripts/bootstrap-ubuntu.sh --homelab --hostname waltr --dry-run   # homelab host profile
 ```
 
 See [docs/mac-bootstrap.md](docs/mac-bootstrap.md) and [docs/ubuntu-bootstrap.md](docs/ubuntu-bootstrap.md) for the setup contract and review gates.
