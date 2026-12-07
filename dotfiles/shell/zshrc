@@ -6,16 +6,28 @@ export EDITOR="${EDITOR:-code -w}"
 
 plugins=(
   autojump
-  brew
   git
   history
   history-substring-search
   python
 )
+if command -v brew >/dev/null 2>&1 || [[ -x /opt/homebrew/bin/brew || -x /usr/local/bin/brew ]]; then
+  plugins+=(brew)
+fi
 
 if [[ -r "$ZSH/oh-my-zsh.sh" ]]; then
   source "$ZSH/oh-my-zsh.sh"
 fi
+
+for file in \
+  "${HOMEBREW_PREFIX:-/opt/homebrew}/share/zsh-autosuggestions/zsh-autosuggestions.zsh" \
+  /usr/local/share/zsh-autosuggestions/zsh-autosuggestions.zsh \
+  /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh; do
+  if [[ -r "$file" ]]; then
+    source "$file"
+    break
+  fi
+done
 
 if command -v atuin >/dev/null 2>&1; then
   eval "$(atuin init zsh)"

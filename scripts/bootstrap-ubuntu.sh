@@ -1,0 +1,200 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+PACKAGES_FILE="$ROOT/config/apt/packages.txt"
+APPS_FILE="$ROOT/config/ubuntu/apps.optional.txt"
+DEVOOPS_DIR="$HOME/.config/devoops"
+
+apply=false
+include_apps=false
+list_only=false
+link_dotfiles=false
+dotfiles_only=false
+setup_shell=false
+
+usage() {
+  cat <<'EOF'
+Usage: scripts/bootstrap-ubuntu.sh [options]
+
+Options:
+  --list                         Print the reviewed inventory and exit.
+  --dry-run                      Print planned actions without changing the device.
+  --apply                        Permit package, link, or shell changes.
+  --include-apps                 Include optional GUI applications (snap/apt).
+  --link-dotfiles                Manage templates under ~/.config/devoops.
+  --setup-shell                  Install oh-my-zsh, create ~/.zshrc and the Kitty
+                                 entrypoint if absent, and make zsh the login shell.
+  --dotfiles-only                Skip package actions.
+  -h, --help                     Show this help.
+
+The default is a dry run. The script never uninstalls packages, manages secrets,
+or replaces an existing non-symlink configuration target. Package installs use
+sudo, so run --apply from an interactive terminal.
+EOF
+}
+
+read_items() {
+  sed -e 's/[[:space:]]*#.*$//' -e '/^[[:space:]]*$/d' "$1"
+}
+
+print_items() {
+  echo "$1"
+  read_items "$2" | sed 's/^/  /'
+}
+
+run_or_print() {
+  if "$apply"; then
+    "$@"
+  else
+    printf '[dry-run]'
+    printf ' %q' "$@"
+    printf '\n'
+  fi
+}
+
+link_template() {
+  local source="$1" target="$2"
+  if [[ -e "$target" && ! -L "$target" ]]; then
+    echo "Refusing to replace existing non-symlink: $target" >&2
+    exit 2
+  fi
+  if "$apply"; then
+    mkdir -p "$(dirname "$target")"
+  fi
+  run_or_print ln -sfn "$source" "$target"
+}
+
+# Create a file with the given content only if nothing exists at the path.
+write_if_absent() {
+  local target="$1" content="$2"
+  if [[ -e "$target" || -L "$target" ]]; then
+    echo "exists, left unchanged: $target"
+    if ! grep -qF "$content" "$target" 2>/dev/null; then
+      echo "  add this line after review: $content"
+    fi
+    return
+  fi
+  if "$apply"; then
+    mkdir -p "$(dirname "$target")"
+    printf '%s\n' "$content" >"$target"
+    echo "created: $target"
+  else
+    echo "[dry-run] create $target containing: $content"
+  fi
+}
+
+is_installed() {
+  dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'install ok installed'
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --list) list_only=true ;;
+    --dry-run) apply=false ;;
+    --apply) apply=true ;;
+    --include-apps) include_apps=true ;;
+    --link-dotfiles) link_dotfiles=true ;;
+    --setup-shell) setup_shell=true ;;
+    --dotfiles-only) dotfiles_only=true ;;
+    -h|--help) usage; exit 0 ;;
+    *) echo "Unknown argument: $1" >&2; usage >&2; exit 2 ;;
+  esac
+  shift
+done
+
+if "$list_only"; then
+  print_items 'apt packages:' "$PACKAGES_FILE"
+  print_items 'Optional apps:' "$APPS_FILE"
+  exit 0
+fi
+
+if ! command -v apt-get >/dev/null 2>&1; then
+  echo 'This script targets Ubuntu (apt-get not found).' >&2
+  exit 2
+fi
+
+if ! "$dotfiles_only"; then
+  missing=()
+  while IFS= read -r pkg; do
+    if is_installed "$pkg"; then
+      echo "package already installed: $pkg"
+    else
+      missing+=("$pkg")
+    fi
+  done < <(read_items "$PACKAGES_FILE")
+
+  if (( ${#missing[@]} )); then
+    run_or_print sudo apt-get update
+    run_or_print sudo apt-get install -y "${missing[@]}"
+  fi
+
+  # Docker Engine: let the current user talk to the daemon without sudo.
+  if ! id -nG "$USER" | tr ' ' '\n' | grep -qx docker; then
+    run_or_print sudo usermod -aG docker "$USER"
+    echo 'note: docker group membership takes effect after logging out and back in.'
+  fi
+
+  # rustup ships without a default toolchain.
+  if ! "$apply" || ! rustup default >/dev/null 2>&1; then
+    run_or_print rustup default stable
+  fi
+
+  if "$include_apps"; then
+    while read -r manager pkg flags; do
+      case "$manager" in
+        snap)
+          if snap list "$pkg" >/dev/null 2>&1; then
+            echo "snap already installed: $pkg"
+          else
+            # shellcheck disable=SC2086
+            run_or_print sudo snap install "$pkg" $flags
+          fi
+          ;;
+        apt)
+          if is_installed "$pkg"; then
+            echo "package already installed: $pkg"
+          else
+            run_or_print sudo apt-get install -y "$pkg"
+          fi
+          ;;
+        *) echo "Unknown app manager '$manager' for $pkg" >&2; exit 2 ;;
+      esac
+    done < <(read_items "$APPS_FILE")
+  fi
+fi
+
+if "$link_dotfiles"; then
+  link_template "$ROOT/dotfiles/shell/zshrc" "$DEVOOPS_DIR/shell/zshrc"
+  link_template "$ROOT/dotfiles/shell/path.zsh" "$DEVOOPS_DIR/shell/path.zsh"
+  link_template "$ROOT/dotfiles/shell/aliases.common.zsh" "$DEVOOPS_DIR/shell/aliases.common.zsh"
+  link_template "$ROOT/dotfiles/shell/functions.common.zsh" "$DEVOOPS_DIR/shell/functions.common.zsh"
+  link_template "$ROOT/dotfiles/kitty/kitty.conf" "$DEVOOPS_DIR/kitty/kitty.conf"
+  if [[ ! -e "$DEVOOPS_DIR/shell/local.zsh" ]]; then
+    run_or_print cp "$ROOT/dotfiles/shell/local.example.zsh" "$DEVOOPS_DIR/shell/local.zsh"
+  fi
+  if [[ ! -e "$DEVOOPS_DIR/kitty/local.conf" ]]; then
+    run_or_print cp "$ROOT/dotfiles/kitty/local.example.conf" "$DEVOOPS_DIR/kitty/local.conf"
+  fi
+fi
+
+if "$setup_shell"; then
+  if [[ -d "$HOME/.oh-my-zsh" ]]; then
+    echo "oh-my-zsh already present: $HOME/.oh-my-zsh"
+  else
+    # Plain clone instead of the upstream installer, which rewrites ~/.zshrc.
+    run_or_print git clone --depth 1 https://github.com/ohmyzsh/ohmyzsh.git "$HOME/.oh-my-zsh"
+  fi
+
+  write_if_absent "$HOME/.zshrc" 'source "$HOME/.config/devoops/shell/zshrc"'
+  write_if_absent "$HOME/.config/kitty/kitty.conf" 'include ~/.config/devoops/kitty/kitty.conf'
+
+  zsh_path=$(command -v zsh || echo /usr/bin/zsh)
+  current_shell=$(getent passwd "$USER" | cut -d: -f7)
+  if [[ "$current_shell" == "$zsh_path" ]]; then
+    echo "login shell already zsh: $zsh_path"
+  else
+    run_or_print chsh -s "$zsh_path"
+  fi
+fi

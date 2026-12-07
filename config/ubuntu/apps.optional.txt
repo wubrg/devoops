@@ -1,0 +1,16 @@
+# Ubuntu equivalents of config/homebrew/casks.optional.txt.
+# Format: <manager> <package> [install flags]   (manager: snap or apt)
+
+snap code --classic       # visual-studio-code
+snap obsidian --classic
+snap spotify
+apt kitty                 # also preinstalled on this baseline
+apt zeal                  # Linux alternative to Dash
+
+# No managed Linux package, install by hand if wanted:
+#   alfred      macOS only (GNOME search, or Ulauncher from its own repo)
+#   diffmerge   .deb from sourcegear.com (or apt meld)
+#   lastpass    browser extension only
+#   rancher     replaced by native Docker Engine on Ubuntu
+#   sourcetree  macOS/Windows only
+#   firefox     preinstalled snap on Ubuntu

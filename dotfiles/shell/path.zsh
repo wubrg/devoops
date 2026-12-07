@@ -4,7 +4,7 @@ typeset -U path
 
 brew_command="$(command -v brew 2>/dev/null || true)"
 if [[ -z "$brew_command" ]]; then
-  for candidate in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+  for candidate in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew; do
     if [[ -x "$candidate" ]]; then
       brew_command="$candidate"
       break
@@ -29,4 +29,12 @@ path=(
   "$HOME/.local/bin"
   $path
 )
+
+# Toolchain user bins (rustup/cargo, go install, pyenv shims), when present.
+for dir in "$HOME/.cargo/bin" "$HOME/go/bin" "$HOME/.pyenv/shims"; do
+  if [[ -d "$dir" ]]; then
+    path=("$dir" $path)
+  fi
+done
+unset dir
 export PATH
