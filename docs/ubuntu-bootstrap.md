@@ -37,7 +37,7 @@ Log out and back in afterwards so the login shell and `docker` group change take
 
 The opt-in flags below turn an Ubuntu install into the `waltr` homelab host. The cluster platform (k3s, GitOps, workloads) and its docs live in a separate homelab repo. This repo only covers the host baseline.
 
-- `--homelab` installs `config/ubuntu/homelab/packages.txt` (openssh-server, vim, htop, btop, tmux, ncdu, smartmontools, zfsutils-linux) and runs `apt-mark hold` on everything in `config/ubuntu/homelab/holds.txt`. Only the `nvidia-driver-580` metapackage is held, which keeps the Pascal-compatible branch. Kernel-matched Nvidia modules are left unheld so they follow kernel updates.
+- `--homelab` installs `config/ubuntu/homelab/packages.txt` (openssh-server, vim, htop, btop, tmux, ncdu, smartmontools, zfsutils-linux, rclone) and runs `apt-mark hold` on everything in `config/ubuntu/homelab/holds.txt`. Only the `nvidia-driver-580` metapackage is held, which keeps the Pascal-compatible branch. Kernel-matched Nvidia modules are left unheld so they follow kernel updates.
 - `--hostname NAME` sets the static hostname and rewrites the `127.0.1.1` line in `/etc/hosts`.
 - `--harden-ssh` installs `dotfiles/ssh/sshd-hardening.conf` as `/etc/ssh/sshd_config.d/10-devoops-hardening.conf` (no password auth, no root login), validates it with `sshd -t`, and reloads sshd. It refuses to run unless `~/.ssh/authorized_keys` contains a key. Only run it after key login from another machine has been confirmed, and keep the current session open until a new one connects.
 
