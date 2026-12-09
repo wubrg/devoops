@@ -7,6 +7,7 @@ PACKAGES_FILE="$ROOT/config/apt/packages.txt"
 APPS_FILE="$ROOT/config/ubuntu/apps.optional.txt"
 HOMELAB_PACKAGES_FILE="$ROOT/config/ubuntu/homelab/packages.txt"
 HOMELAB_HOLDS_FILE="$ROOT/config/ubuntu/homelab/holds.txt"
+HOMELAB_SOURCES_FILE="$ROOT/config/ubuntu/homelab/apt-sources.txt"
 SSHD_HARDENING_SOURCE="$ROOT/dotfiles/ssh/sshd-hardening.conf"
 SSHD_HARDENING_TARGET="/etc/ssh/sshd_config.d/10-devoops-hardening.conf"
 DEVOOPS_DIR="$HOME/.config/devoops"
@@ -100,6 +101,38 @@ write_if_absent() {
   fi
 }
 
+# Install a third-party apt source with a fingerprint-checked keyring.
+# Sets sources_changed=true when anything had to be added.
+add_apt_source() {
+  local name="$1" fpr="$2" key_url="$3" deb="$4"
+  local keyring="/usr/share/keyrings/$name-archive-keyring.gpg"
+  local list="/etc/apt/sources.list.d/$name.list"
+  local line="${deb//\{keyring\}/$keyring}"
+  if [[ -r $keyring && -r $list ]] && grep -qxF "$line" "$list" \
+     && gpg --show-keys --with-colons "$keyring" 2>/dev/null | grep -q "^fpr:::::::::$fpr:"; then
+    echo "apt source already configured: $name"
+    return
+  fi
+  local tmp; tmp=$(mktemp -d -t devoops-apt.XXXXXX)
+  curl -fsSL "$key_url" -o "$tmp/key"
+  if grep -q -- '-----BEGIN PGP' "$tmp/key"; then
+    gpg --dearmor <"$tmp/key" >"$tmp/key.gpg"
+  else
+    cp "$tmp/key" "$tmp/key.gpg"
+  fi
+  if ! gpg --show-keys --with-colons "$tmp/key.gpg" 2>/dev/null | grep -q "^fpr:::::::::$fpr:"; then
+    echo "Refusing $name: key at $key_url does not match fingerprint $fpr" >&2
+    rm -rf "$tmp"
+    exit 2
+  fi
+  printf '%s\n' "$line" >"$tmp/list"
+  echo "verified key for $name: $fpr"
+  run_or_print sudo install -m 0644 "$tmp/key.gpg" "$keyring"
+  run_or_print sudo install -m 0644 "$tmp/list" "$list"
+  rm -rf "$tmp"
+  sources_changed=true
+}
+
 is_installed() {
   dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q 'install ok installed'
 }
@@ -142,6 +175,12 @@ fi
 
 if ! "$dotfiles_only"; then
   missing=()
+  sources_changed=false
+  if "$homelab"; then
+    while IFS='|' read -r name fpr key_url deb; do
+      add_apt_source "$name" "$fpr" "$key_url" "$deb"
+    done < <(read_items "$HOMELAB_SOURCES_FILE")
+  fi
   while IFS= read -r pkg; do
     if is_installed "$pkg"; then
       echo "package already installed: $pkg"
@@ -160,8 +199,10 @@ if ! "$dotfiles_only"; then
     done < <(read_items "$HOMELAB_PACKAGES_FILE")
   fi
 
-  if (( ${#missing[@]} )); then
+  if (( ${#missing[@]} )) || "$sources_changed"; then
     run_or_print sudo apt-get update
+  fi
+  if (( ${#missing[@]} )); then
     run_or_print sudo apt-get install -y "${missing[@]}"
   fi
 
@@ -174,6 +215,17 @@ if ! "$dotfiles_only"; then
         run_or_print sudo apt-mark hold "$pkg"
       fi
     done < <(read_items "$HOMELAB_HOLDS_FILE")
+  fi
+
+  # Register the NVIDIA runtime with Docker so `docker run --gpus all` works.
+  # (k3s detects the runtime itself; this is only for Docker.)
+  if "$homelab" && grep -qx 'nvidia-container-toolkit' < <(read_items "$HOMELAB_PACKAGES_FILE" | awk '{print $1}'); then
+    if grep -q '"nvidia"' /etc/docker/daemon.json 2>/dev/null; then
+      echo "docker nvidia runtime already configured"
+    else
+      run_or_print sudo nvidia-ctk runtime configure --runtime=docker
+      run_or_print sudo systemctl restart docker
+    fi
   fi
 
   # Docker Engine: let the current user talk to the daemon without sudo.

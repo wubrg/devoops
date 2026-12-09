@@ -9,3 +9,4 @@ ncdu
 smartmontools
 zfsutils-linux          # media mirror once the HDDs arrive
 rclone                  # pull data back from Google Drive (use a read-only scope)
+nvidia-container-toolkit  # GPU in containers (repo: apt-sources.txt); not held, it gets security fixes
