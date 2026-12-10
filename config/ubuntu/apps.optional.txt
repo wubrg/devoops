@@ -6,9 +6,11 @@ snap obsidian --classic
 snap spotify
 apt kitty                 # also preinstalled on this baseline
 apt zeal                  # Linux alternative to Dash
+apt ulauncher             # Alfred alternative; PPA in apps-apt-sources.txt, hotkey Alt+Space
+apt deskflow              # shared keyboard/mouse/clipboard with the Mac (Mac: deskflow .dmg, same version)
 
 # No managed Linux package, install by hand if wanted:
-#   alfred      macOS only (GNOME search, or Ulauncher from its own repo)
+#   alfred      macOS only; replaced by ulauncher above
 #   diffmerge   .deb from sourcegear.com (or apt meld)
 #   lastpass    browser extension only
 #   rancher     replaced by native Docker Engine on Ubuntu

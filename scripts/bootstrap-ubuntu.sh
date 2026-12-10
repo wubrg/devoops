@@ -5,6 +5,7 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 PACKAGES_FILE="$ROOT/config/apt/packages.txt"
 APPS_FILE="$ROOT/config/ubuntu/apps.optional.txt"
+APPS_SOURCES_FILE="$ROOT/config/ubuntu/apps-apt-sources.txt"
 HOMELAB_PACKAGES_FILE="$ROOT/config/ubuntu/homelab/packages.txt"
 HOMELAB_HOLDS_FILE="$ROOT/config/ubuntu/homelab/holds.txt"
 HOMELAB_SOURCES_FILE="$ROOT/config/ubuntu/homelab/apt-sources.txt"
@@ -101,13 +102,46 @@ write_if_absent() {
   fi
 }
 
+# Alfred-style launcher hotkey: Alt+Space (Option+Space on a Mac keyboard) runs ulauncher-toggle.
+# On Wayland, Ulauncher cannot grab a global hotkey itself, so it is a GNOME custom shortcut.
+# GNOME's window menu also uses Alt+Space; that binding is cleared.
+setup_launcher_hotkey() {
+  command -v gsettings >/dev/null 2>&1 || { echo "gsettings not found; skipping launcher hotkey"; return; }
+  local schema=org.gnome.settings-daemon.plugins.media-keys
+  local path=/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/devoops-ulauncher/
+  local list; list=$(gsettings get "$schema" custom-keybindings)
+  if [[ $list == *"$path"* ]] \
+     && [[ $(gsettings get "$schema.custom-keybinding:$path" binding) == "'<Alt>space'" ]]; then
+    echo "launcher hotkey already set: Alt+Space -> ulauncher-toggle"
+  else
+    if [[ $list != *"$path"* ]]; then
+      if [[ $list == "@as []" || $list == "[]" ]]; then list="['$path']"; else list="${list%]}, '$path']"; fi
+      run_or_print gsettings set "$schema" custom-keybindings "$list"
+    fi
+    run_or_print gsettings set "$schema.custom-keybinding:$path" name 'Ulauncher'
+    run_or_print gsettings set "$schema.custom-keybinding:$path" command 'ulauncher-toggle'
+    run_or_print gsettings set "$schema.custom-keybinding:$path" binding '<Alt>space'
+  fi
+  if [[ $(gsettings get org.gnome.desktop.wm.keybindings activate-window-menu) == *"<Alt>space"* ]]; then
+    run_or_print gsettings set org.gnome.desktop.wm.keybindings activate-window-menu "[]"
+  fi
+  # Start Ulauncher at login (the package ships a systemd user unit).
+  if systemctl --user is-enabled ulauncher >/dev/null 2>&1; then
+    echo "ulauncher user service already enabled"
+  else
+    run_or_print systemctl --user enable --now ulauncher
+  fi
+}
+
 # Install a third-party apt source with a fingerprint-checked keyring.
 # Sets sources_changed=true when anything had to be added.
 add_apt_source() {
   local name="$1" fpr="$2" key_url="$3" deb="$4"
   local keyring="/usr/share/keyrings/$name-archive-keyring.gpg"
   local list="/etc/apt/sources.list.d/$name.list"
+  local codename; codename=$(sed -n 's/^VERSION_CODENAME=//p' /etc/os-release)
   local line="${deb//\{keyring\}/$keyring}"
+  line="${line//\{codename\}/$codename}"
   if [[ -r $keyring && -r $list ]] && grep -qxF "$line" "$list" \
      && gpg --show-keys --with-colons "$keyring" 2>/dev/null | grep -q "^fpr:::::::::$fpr:"; then
     echo "apt source already configured: $name"
@@ -180,6 +214,11 @@ if ! "$dotfiles_only"; then
     while IFS='|' read -r name fpr key_url deb; do
       add_apt_source "$name" "$fpr" "$key_url" "$deb"
     done < <(read_items "$HOMELAB_SOURCES_FILE")
+  fi
+  if "$include_apps"; then
+    while IFS='|' read -r name fpr key_url deb; do
+      add_apt_source "$name" "$fpr" "$key_url" "$deb"
+    done < <(read_items "$APPS_SOURCES_FILE")
   fi
   while IFS= read -r pkg; do
     if is_installed "$pkg"; then
@@ -260,6 +299,7 @@ if ! "$dotfiles_only"; then
         *) echo "Unknown app manager '$manager' for $pkg" >&2; exit 2 ;;
       esac
     done < <(read_items "$APPS_FILE")
+    setup_launcher_hotkey
   fi
 fi
 

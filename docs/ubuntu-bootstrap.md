@@ -6,6 +6,9 @@ The Ubuntu counterpart to [mac-bootstrap.md](mac-bootstrap.md). The same contrac
 
 - `config/apt/packages.txt` mirrors `config/homebrew/formulae.txt` with native apt packages. GNU coreutils, findutils, sed, and tar are Ubuntu defaults and are omitted.
 - `config/ubuntu/apps.optional.txt` mirrors the optional casks with snap or apt packages. Mac-only applications are listed in comments with their Linux alternatives.
+- Third-party apt sources for apps are in `config/ubuntu/apps-apt-sources.txt`, with the same fingerprint check as the homelab sources. Only the Ulauncher PPA is listed.
+- **Alfred → Ulauncher.** `--include-apps` installs Ulauncher (stable 5.x from its PPA) and enables its systemd user service, so it starts at login. It also binds **Alt+Space** (the same keys as Option+Space on a Mac) to `ulauncher-toggle` as a GNOME custom shortcut: Ulauncher can't grab a global hotkey itself on Wayland. GNOME's window menu also used Alt+Space; that binding is cleared.
+- **Deskflow** shares one keyboard, mouse and clipboard between the Mac and Ubuntu. On Ubuntu it's the apt package. On the Mac it's the `.dmg` of the **same version** from github.com/deskflow/deskflow/releases (there's no Homebrew cask). Pair the machines with TLS on and fingerprint checks. To pause sharing, stop it from Deskflow's window or tray icon, or quit the app on either machine. Nothing else depends on it.
 - Docker Engine (`docker.io` and `docker-compose-v2`) is the container runtime on Ubuntu. Rancher Desktop's VM isn't needed on Linux. The script adds the user to the `docker` group, which takes effect at the next login.
 - `rustup` ships without a toolchain; the script runs `rustup default stable`.
 
