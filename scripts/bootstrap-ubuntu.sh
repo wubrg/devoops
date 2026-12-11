@@ -150,7 +150,7 @@ add_apt_source() {
     return
   fi
   local tmp; tmp=$(mktemp -d -t devoops-apt.XXXXXX)
-  curl -fsSL "$key_url" -o "$tmp/key"
+  curl -fsSL "${key_url//\{codename\}/$codename}" -o "$tmp/key"
   if grep -q -- '-----BEGIN PGP' "$tmp/key"; then
     gpg --dearmor <"$tmp/key" >"$tmp/key.gpg"
   else
