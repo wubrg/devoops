@@ -6,6 +6,11 @@ export EDITOR="${EDITOR:-code -w}"
 # k3s's bundled kubectl defaults to the root-only /etc/rancher/k3s/k3s.yaml; use the user copy.
 [[ -z "$KUBECONFIG" && -r "$HOME/.kube/config" ]] && export KUBECONFIG="$HOME/.kube/config"
 
+# Spaceship prompt, as on the Mac; only when its theme is installed (bootstrap --setup-shell).
+if [[ -z "${ZSH_THEME:-}" && -r "$ZSH/custom/themes/spaceship.zsh-theme" ]]; then
+  ZSH_THEME="spaceship"
+fi
+
 plugins=(
   autojump
   git

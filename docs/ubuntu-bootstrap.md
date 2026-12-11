@@ -16,7 +16,7 @@ The Ubuntu counterpart to [mac-bootstrap.md](mac-bootstrap.md). The same contrac
 
 The shared templates in `dotfiles/` are linked under `~/.config/devoops/` exactly as on macOS. `path.zsh` and `zshrc` detect Homebrew only when it is present and fall back to the Ubuntu locations for `zsh-autosuggestions` and `autojump`.
 
-`--setup-shell` is the one Ubuntu-specific step. It clones oh-my-zsh into `~/.oh-my-zsh` (without the upstream installer, which rewrites `~/.zshrc`), creates `~/.zshrc` and `~/.config/kitty/kitty.conf` as one-line entrypoints **only if they do not exist**, and runs `chsh` to make zsh the login shell. Existing files are left unchanged, and the script prints the line to add by hand.
+`--setup-shell` is the one Ubuntu-specific step. It clones oh-my-zsh into `~/.oh-my-zsh` (without the upstream installer, which rewrites `~/.zshrc`), installs the Spaceship prompt theme (the Mac's theme) pinned to v4.22.7 and its commit, creates `~/.zshrc` and `~/.config/kitty/kitty.conf` as one-line entrypoints **only if they do not exist**, and runs `chsh` to make zsh the login shell. Existing files are left unchanged, and the script prints the line to add by hand.
 
 ## Commands
 

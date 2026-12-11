@@ -19,6 +19,8 @@ list_only=false
 link_dotfiles=false
 dotfiles_only=false
 setup_shell=false
+SPACESHIP_TAG='v4.22.7'
+SPACESHIP_COMMIT='ef7f71da63075ac5f842babfe11d9d8a5184feb4'
 homelab=false
 harden_ssh=false
 new_hostname=""
@@ -324,6 +326,25 @@ if "$setup_shell"; then
     # Plain clone instead of the upstream installer, which rewrites ~/.zshrc.
     run_or_print git clone --depth 1 https://github.com/ohmyzsh/ohmyzsh.git "$HOME/.oh-my-zsh"
   fi
+
+  # Spaceship prompt (same theme as the Mac), pinned to a release tag and its commit.
+  spaceship_dir="$HOME/.oh-my-zsh/custom/themes/spaceship-prompt"
+  if [[ -d "$spaceship_dir" ]]; then
+    echo "spaceship-prompt already present: $spaceship_dir"
+  else
+    run_or_print git clone --quiet --depth 1 --branch "$SPACESHIP_TAG" \
+      https://github.com/spaceship-prompt/spaceship-prompt.git "$spaceship_dir"
+    if "$apply"; then
+      got=$(git -C "$spaceship_dir" rev-parse HEAD)
+      if [[ "$got" != "$SPACESHIP_COMMIT" ]]; then
+        rm -rf "$spaceship_dir"
+        echo "spaceship-prompt $SPACESHIP_TAG is $got, expected $SPACESHIP_COMMIT; removed" >&2
+        exit 1
+      fi
+    fi
+  fi
+  run_or_print ln -sfn "$spaceship_dir/spaceship.zsh-theme" \
+    "$HOME/.oh-my-zsh/custom/themes/spaceship.zsh-theme"
 
   # shellcheck disable=SC2016  # $HOME must stay literal in ~/.zshrc
   write_if_absent "$HOME/.zshrc" 'source "$HOME/.config/devoops/shell/zshrc"'
