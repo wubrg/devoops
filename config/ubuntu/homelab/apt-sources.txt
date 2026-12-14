@@ -4,3 +4,4 @@
 
 nvidia-container-toolkit|C95B321B61E88C1809C4F759DDCAE044F796ECB0|https://nvidia.github.io/libnvidia-container/gpgkey|deb [signed-by={keyring}] https://nvidia.github.io/libnvidia-container/stable/deb/$(ARCH) /
 tailscale|2596A99EAAB33821893C0A79458CA832957F5868|https://pkgs.tailscale.com/stable/ubuntu/{codename}.noarmor.gpg|deb [signed-by={keyring}] https://pkgs.tailscale.com/stable/ubuntu {codename} main
+nordvpn|BC5480EFEC5C081CE5BCFBE26B219E535C964CA1|https://repo.nordvpn.com/gpg/nordvpn_public.asc|deb [signed-by={keyring}] https://repo.nordvpn.com/deb/nordvpn/debian stable main
