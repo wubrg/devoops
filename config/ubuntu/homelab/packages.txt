@@ -1,0 +1,14 @@
+# Homelab host profile (--homelab). Server tooling on top of config/apt/packages.txt.
+
+openssh-server
+vim
+htop
+btop
+tmux
+ncdu
+smartmontools
+zfsutils-linux          # media mirror once the HDDs arrive
+rclone                  # pull data back from Google Drive (use a read-only scope)
+nvidia-container-toolkit  # GPU in containers (repo: apt-sources.txt); not held, it gets security fixes
+tailscale                 # tailnet access for homelab web apps (repo: apt-sources.txt)
+nordvpn                   # VPN client (repo: apt-sources.txt); LAN + tailnet allowlisted, see homelab scripts/nordvpn-setup.sh

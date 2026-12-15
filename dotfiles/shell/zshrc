@@ -3,19 +3,38 @@
 
 export ZSH="${ZSH:-$HOME/.oh-my-zsh}"
 export EDITOR="${EDITOR:-code -w}"
+# k3s's bundled kubectl defaults to the root-only /etc/rancher/k3s/k3s.yaml; use the user copy.
+[[ -z "$KUBECONFIG" && -r "$HOME/.kube/config" ]] && export KUBECONFIG="$HOME/.kube/config"
+
+# Spaceship prompt, as on the Mac; only when its theme is installed (bootstrap --setup-shell).
+if [[ -z "${ZSH_THEME:-}" && -r "$ZSH/custom/themes/spaceship.zsh-theme" ]]; then
+  ZSH_THEME="spaceship"
+fi
 
 plugins=(
   autojump
-  brew
   git
   history
   history-substring-search
   python
 )
+if command -v brew >/dev/null 2>&1 || [[ -x /opt/homebrew/bin/brew || -x /usr/local/bin/brew ]]; then
+  plugins+=(brew)
+fi
 
 if [[ -r "$ZSH/oh-my-zsh.sh" ]]; then
   source "$ZSH/oh-my-zsh.sh"
 fi
+
+for file in \
+  "${HOMEBREW_PREFIX:-/opt/homebrew}/share/zsh-autosuggestions/zsh-autosuggestions.zsh" \
+  /usr/local/share/zsh-autosuggestions/zsh-autosuggestions.zsh \
+  /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh; do
+  if [[ -r "$file" ]]; then
+    source "$file"
+    break
+  fi
+done
 
 if command -v atuin >/dev/null 2>&1; then
   eval "$(atuin init zsh)"

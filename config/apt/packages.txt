@@ -1,0 +1,33 @@
+# Ubuntu equivalents of config/homebrew/formulae.txt.
+# GNU coreutils, findutils, sed, and tar are Ubuntu defaults and are omitted.
+
+bash
+bash-completion
+build-essential
+zsh
+zsh-autosuggestions
+autojump
+atuin
+git
+gh
+jq
+wget
+curl
+shellcheck
+wl-clipboard            # wl-copy / wl-paste: pbcopy / pbpaste equivalents on Wayland
+
+# Languages and toolchains
+golang-go
+nodejs
+npm
+default-jdk
+python3
+python3-pip
+python3-venv
+pipx
+pyenv
+rustup                  # run `rustup default stable` after install
+
+# Containers: native Docker Engine (no Rancher Desktop VM on Linux)
+docker.io
+docker-compose-v2

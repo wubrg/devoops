@@ -9,3 +9,4 @@ rancher
 spotify
 sourcetree
 visual-studio-code
+# deskflow: no cask; install the .dmg matching the Ubuntu apt version (docs/ubuntu-bootstrap.md)

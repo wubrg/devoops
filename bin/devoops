@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# devoops: entry point for this repo's device setup.
+#   devoops bootstrap [options]   run the bootstrap for this OS (macOS or Ubuntu)
+#   devoops root                  print the repo path
+# Installed on PATH as ~/.local/bin/devoops by `bootstrap --link-dotfiles`.
+set -euo pipefail
+
+# Resolve the real script path through symlinks (portable: no readlink -f on older macOS).
+src="${BASH_SOURCE[0]}"
+while [[ -L "$src" ]]; do
+  dir=$(cd -P "$(dirname "$src")" && pwd)
+  src=$(readlink "$src")
+  [[ $src == /* ]] || src="$dir/$src"
+done
+ROOT=$(cd -P "$(dirname "$src")/.." && pwd)
+
+usage() {
+  cat <<'TXT'
+Usage: devoops <command> [options]
+
+Commands:
+  bootstrap [options]   Set up or update this machine. Idempotent; dry run unless --apply.
+                        macOS runs scripts/bootstrap-mac.sh, Ubuntu scripts/bootstrap-ubuntu.sh.
+                        `devoops bootstrap --help` lists this OS's options.
+  root                  Print the devoops repo path.
+  help                  Show this help.
+TXT
+}
+
+cmd="${1:-help}"; [[ $# -gt 0 ]] && shift
+case "$cmd" in
+  bootstrap)
+    case "$(uname -s)" in
+      Darwin) exec "$ROOT/scripts/bootstrap-mac.sh" "$@" ;;
+      Linux)
+        if grep -qiE '^(ID|ID_LIKE)=.*(ubuntu|debian)' /etc/os-release 2>/dev/null; then
+          exec "$ROOT/scripts/bootstrap-ubuntu.sh" "$@"
+        fi
+        echo "devoops bootstrap: only Ubuntu is supported on Linux" >&2; exit 2 ;;
+      *) echo "devoops bootstrap: unsupported OS $(uname -s)" >&2; exit 2 ;;
+    esac ;;
+  root) echo "$ROOT" ;;
+  help|-h|--help) usage ;;
+  *) echo "devoops: unknown command '$cmd'" >&2; usage >&2; exit 2 ;;
+esac

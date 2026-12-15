@@ -1,0 +1,5 @@
+# Third-party apt sources for --include-apps.
+# Format: name|key fingerprint|key URL|deb line ({keyring} and {codename} are filled in).
+# The key is downloaded and refused unless its fingerprint matches.
+
+ulauncher|59EBDE772980C381CA13FA59FAF1020699503176|https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x59EBDE772980C381CA13FA59FAF1020699503176|deb [signed-by={keyring}] https://ppa.launchpadcontent.net/agornostal/ulauncher/ubuntu {codename} main
