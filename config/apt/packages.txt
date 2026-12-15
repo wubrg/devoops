@@ -14,6 +14,7 @@ jq
 wget
 curl
 shellcheck
+wl-clipboard            # wl-copy / wl-paste: pbcopy / pbpaste equivalents on Wayland
 
 # Languages and toolchains
 golang-go
