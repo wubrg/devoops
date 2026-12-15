@@ -16,7 +16,7 @@ dotfiles_only=false
 
 usage() {
   cat <<'EOF'
-Usage: scripts/bootstrap-mac.sh [options]
+Usage: devoops bootstrap [options]   (or scripts/bootstrap-mac.sh)
 
 Options:
   --list                         Print the reviewed inventory and exit.
@@ -24,7 +24,8 @@ Options:
   --apply                        Permit package or template-link changes.
   --install-homebrew             With --apply, install Homebrew if missing.
   --include-casks                Include optional GUI applications.
-  --link-dotfiles                Manage templates under ~/.config/devoops.
+  --link-dotfiles                Manage templates under ~/.config/devoops, and link
+                                 the `devoops` command into ~/.local/bin.
   --dotfiles-only                Skip Homebrew package actions.
   -h, --help                     Show this help.
 
@@ -95,6 +96,7 @@ if "$link_dotfiles"; then
   link_template "$ROOT/dotfiles/shell/aliases.common.zsh" "$HOME/.config/devoops/shell/aliases.common.zsh"
   link_template "$ROOT/dotfiles/shell/functions.common.zsh" "$HOME/.config/devoops/shell/functions.common.zsh"
   link_template "$ROOT/dotfiles/kitty/kitty.conf" "$HOME/.config/devoops/kitty/kitty.conf"
+  link_template "$ROOT/bin/devoops" "$HOME/.local/bin/devoops"   # `devoops bootstrap ...` on PATH
   if [[ ! -e "$HOME/.config/devoops/shell/local.zsh" ]]; then
     run_or_print cp "$ROOT/dotfiles/shell/local.example.zsh" "$HOME/.config/devoops/shell/local.zsh"
   fi

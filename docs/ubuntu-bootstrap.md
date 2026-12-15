@@ -21,17 +21,17 @@ The shared templates in `dotfiles/` are linked under `~/.config/devoops/` exactl
 ## Commands
 
 ```bash
-scripts/bootstrap-ubuntu.sh --list
-scripts/bootstrap-ubuntu.sh --dry-run
-scripts/bootstrap-ubuntu.sh --include-apps --link-dotfiles --setup-shell --dry-run
+devoops bootstrap --list
+devoops bootstrap --dry-run
+devoops bootstrap --include-apps --link-dotfiles --setup-shell --dry-run
 ```
 
 Apply from an interactive terminal (sudo and `chsh` prompt for a password):
 
 ```bash
-scripts/bootstrap-ubuntu.sh --apply
-scripts/bootstrap-ubuntu.sh --apply --include-apps
-scripts/bootstrap-ubuntu.sh --apply --link-dotfiles --setup-shell --dotfiles-only
+devoops bootstrap --apply
+devoops bootstrap --apply --include-apps
+devoops bootstrap --apply --link-dotfiles --setup-shell --dotfiles-only
 ```
 
 Log out and back in afterwards so the login shell and `docker` group change take effect.
@@ -46,10 +46,10 @@ The opt-in flags below turn an Ubuntu install into the `waltr` homelab host. The
 - `--harden-ssh` installs `dotfiles/ssh/sshd-hardening.conf` as `/etc/ssh/sshd_config.d/10-devoops-hardening.conf` (no password auth, no root login), validates it with `sshd -t`, and reloads sshd. It refuses to run unless `~/.ssh/authorized_keys` contains a key. Only run it after key login from another machine has been confirmed, and keep the current session open until a new one connects.
 
 ```bash
-scripts/bootstrap-ubuntu.sh --homelab --hostname waltr --dry-run
-scripts/bootstrap-ubuntu.sh --apply --homelab --hostname waltr
+devoops bootstrap --homelab --hostname waltr --dry-run
+devoops bootstrap --apply --homelab --hostname waltr
 # after confirming key login from the Mac:
-scripts/bootstrap-ubuntu.sh --apply --dotfiles-only --harden-ssh
+devoops bootstrap --apply --dotfiles-only --harden-ssh
 ```
 
 Authorized keys stay manual: paste the public key into `~/.ssh/authorized_keys` yourself.

@@ -35,33 +35,33 @@ Those files are never tracked by this repository.
 List the current inventory:
 
 ```bash
-scripts/bootstrap-mac.sh --list
+devoops bootstrap --list
 ```
 
 Preview package actions without inspecting or changing Homebrew:
 
 ```bash
-scripts/bootstrap-mac.sh --dry-run
+devoops bootstrap --dry-run
 ```
 
 Preview optional applications:
 
 ```bash
-scripts/bootstrap-mac.sh --include-casks --dry-run
+devoops bootstrap --include-casks --dry-run
 ```
 
 Preview template links:
 
 ```bash
-scripts/bootstrap-mac.sh --link-dotfiles --dotfiles-only --dry-run
+devoops bootstrap --link-dotfiles --dotfiles-only --dry-run
 ```
 
 Applying packages or links is a separate gate:
 
 ```bash
-scripts/bootstrap-mac.sh --apply
-scripts/bootstrap-mac.sh --apply --include-casks
-scripts/bootstrap-mac.sh --apply --link-dotfiles --dotfiles-only
+devoops bootstrap --apply
+devoops bootstrap --apply --include-casks
+devoops bootstrap --apply --link-dotfiles --dotfiles-only
 ```
 
 If an apply is later approved, review the dry-run output first and preserve any local configuration that is not represented by this repository. The script refuses to replace existing non-symlink targets.

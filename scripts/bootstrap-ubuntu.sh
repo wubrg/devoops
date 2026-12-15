@@ -27,14 +27,15 @@ new_hostname=""
 
 usage() {
   cat <<'EOF'
-Usage: scripts/bootstrap-ubuntu.sh [options]
+Usage: devoops bootstrap [options]   (or scripts/bootstrap-ubuntu.sh)
 
 Options:
   --list                         Print the reviewed inventory and exit.
   --dry-run                      Print planned actions without changing the device.
   --apply                        Permit package, link, or shell changes.
   --include-apps                 Include optional GUI applications (snap/apt).
-  --link-dotfiles                Manage templates under ~/.config/devoops.
+  --link-dotfiles                Manage templates under ~/.config/devoops, and link
+                                 the `devoops` command into ~/.local/bin.
   --setup-shell                  Install oh-my-zsh, create ~/.zshrc and the Kitty
                                  entrypoint if absent, and make zsh the login shell.
   --dotfiles-only                Skip package actions.
@@ -311,6 +312,7 @@ if "$link_dotfiles"; then
   link_template "$ROOT/dotfiles/shell/aliases.common.zsh" "$DEVOOPS_DIR/shell/aliases.common.zsh"
   link_template "$ROOT/dotfiles/shell/functions.common.zsh" "$DEVOOPS_DIR/shell/functions.common.zsh"
   link_template "$ROOT/dotfiles/kitty/kitty.conf" "$DEVOOPS_DIR/kitty/kitty.conf"
+  link_template "$ROOT/bin/devoops" "$HOME/.local/bin/devoops"   # `devoops bootstrap ...` on PATH
   if [[ ! -e "$DEVOOPS_DIR/shell/local.zsh" ]]; then
     run_or_print cp "$ROOT/dotfiles/shell/local.example.zsh" "$DEVOOPS_DIR/shell/local.zsh"
   fi
