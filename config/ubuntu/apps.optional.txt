@@ -7,6 +7,9 @@ snap spotify
 apt kitty                 # also preinstalled on this baseline
 apt zeal                  # Linux alternative to Dash
 apt ulauncher             # Alfred alternative; PPA in apps-apt-sources.txt, hotkey Alt+Space
+apt fzf                   # ulauncher: Fuzzy Finder extension (hillaryychan/ulauncher-fzf)
+apt fd-find               # ulauncher: Fuzzy Finder extension; binary is fdfind, which the extension finds
+apt python3-spotipy       # ulauncher: Spotify API extension (pip --user is blocked by PEP 668)
 apt deskflow              # shared keyboard/mouse/clipboard with the Mac (Mac: deskflow .dmg, same version)
 
 # No managed Linux package, install by hand if wanted:
